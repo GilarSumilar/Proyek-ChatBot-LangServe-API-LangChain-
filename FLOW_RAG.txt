@@ -1,0 +1,22 @@
+Website / Dokumen / Teks
+  |
+  v
+Load (PyPDFLoader, TextLoader, WebBaseLoader)
+  |
+  v
+Text Splitter (RecursiveCharacterTextSplitter, chunk 1000, overlap 200)
+  |
+  v
+Embedding (GoogleGenerativeAIEmbeddings, models/gemini-embedding-001)
+  |
+  v
+FAISS (vector store)  
+  |
+  v
+Retriever (db.as_retriever, k=2)
+  |
+  v
+Document Chain (ChatPromptTemplate + ChatGoogleGenerativeAI gemini-3.8-flash)
+  |
+  v
+Jawaban (Answer)

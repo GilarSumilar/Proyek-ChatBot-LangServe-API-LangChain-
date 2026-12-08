@@ -21,7 +21,7 @@ Buat ChatBot/
 │   ├──  CV-Gilar_Sumilar.pdf
 │   └── speech.txt
 ├── agents/
-│   └── agents.ipynb     # Assistant dengan routing Wikipedia, Arxiv, dan LangSmith
+│   └── agents.ipynb    # Assistant dengan routing Wikipedia, Arxiv, dan LangSmith
 ├── .env                # File konfigurasi API Key (Google, LangChain)
 ├── requirements.txt    # Daftar dependensi lengkap proyek
 └── README.md           # Petunjuk penggunaan proyek
@@ -152,6 +152,18 @@ Contoh query pada notebook:
 ```python
 query = "Apa saja pengalaman kerja Gilar Sumilar?"
 ```
+
+### Opsi 5: RAG Chatbot (Streamlit Web)
+
+Antarmuka web RAG menggunakan Google Gemini + FAISS dengan dokumen dari `rag/speech.txt`, `rag/CV-Gilar_Sumilar.pdf`, dan web.
+
+```powershell
+py -m streamlit run rag\streamlit_rag.py
+```
+
+> Buka browser di `http://localhost:8501`.
+
+---
 
 ## 🤖 Menjalankan Knowledge-source Assistant
 
