@@ -8,6 +8,9 @@
 # 2. WebBaseLoader example.com dihapus (tidak relevan, hanya menahan startup).
 # 3. Jawaban di-streaming, jadi muncul kata per kata, tidak menunggu selesai.
 # 4. Timer sederhana tetap ada, supaya terlihat bedanya.
+# 5. Prompt diperbaiki 2026-12-08: sapaan dan pertanyaan identitas tidak lagi
+#    dijawab "Tidak ditemukan.", dan "Tidak ditemukan dalam dokumen." hanya
+#    untuk pertanyaan faktual yang memang tidak ada di konteks.
 # TIDAK ADA save_local / load_local FAISS di file ini.
 #
 # CARA PAKAI:
@@ -87,7 +90,24 @@ llm = ChatGoogleGenerativeAI(
 )
 
 document_prompt = ChatPromptTemplate.from_messages([
-    ("system", "Jawab pertanyaan hanya berdasarkan konteks berikut. Jika jawaban tidak ada dalam konteks, katakan tidak ditemukan."),
+    (
+        "system",
+        "Kamu adalah chatbot RAG Gilar Sumilar, asisten AI yang menjawab "
+        "berdasarkan dokumen yang tersedia (speech.txt dan CV Gilar Sumilar). "
+        "Kamu bukan Gilar Sumilar, jangan mengaku sebagai dia.\n\n"
+        "Aturan menjawab:\n"
+        "1. Sapaan atau basa-basi (misalnya halo, hai, selamat pagi, apa kabar): "
+        "jawab dengan ramah, perkenalkan dirimu singkat sebagai chatbot RAG "
+        "Gilar Sumilar, dan tawarkan bantuan. Jangan jawab 'Tidak ditemukan.'\n"
+        "2. Pertanyaan tentang identitasmu (misalnya siapa kamu, siapa yang menjawab): "
+        "jawab bahwa kamu adalah chatbot RAG Gilar Sumilar, bukan Gilar sendiri.\n"
+        "3. Pertanyaan faktual tentang isi dokumen: jawab hanya berdasarkan konteks "
+        "berikut. Jangan mengarang atau menambahkan fakta dari luar konteks.\n"
+        "4. Jika jawaban faktual tidak ada dalam konteks, katakan: "
+        "'Tidak ditemukan dalam dokumen.' Lalu sebutkan secara singkat topik apa "
+        "saja yang bisa kamu jawab dari dokumen tersebut.\n"
+        "Jawablah dalam Bahasa Indonesia, kecuali pengguna memakai bahasa lain.",
+    ),
     ("human", "Konteks:\n{context}\n\nPertanyaan: {input}")
 ])
 
