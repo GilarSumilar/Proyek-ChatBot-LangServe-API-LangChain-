@@ -1,14 +1,31 @@
+# streamlit_rag_fast.py — VERSI CEPAT untuk rag/streamlit_rag.py
+# Dijalankan dari ROOT proyek: streamlit run rag/streamlit_rag.py
+# (file ini menggantikan rag/streamlit_rag.py; path rag/speech.txt dan
+#  rag/CV-Gilar_Sumilar.pdf di bawah ini relatif terhadap root proyek.)
+# Perubahan dari rag/streamlit_rag.py yang asli:
+# 1. Model chat diganti ke gemini-3.5-flash-lite (terbukti jalan di tes 2026-12-08,
+#    sedangkan gemini-3.8-flash saat itu 503 karena kelebihan permintaan).
+# 2. WebBaseLoader example.com dihapus (tidak relevan, hanya menahan startup).
+# 3. Jawaban di-streaming, jadi muncul kata per kata, tidak menunggu selesai.
+# 4. Timer sederhana tetap ada, supaya terlihat bedanya.
+# TIDAK ADA save_local / load_local FAISS di file ini.
+#
+# CARA PAKAI:
+# 1. Simpan file ini sebagai rag/streamlit_rag.py (menggantikan file lama).
+# 2. Pastikan .env dengan GOOGLE_API_KEY ada di root.
+# 3. Jalankan dari root: streamlit run rag/streamlit_rag.py
+
 import os
+import time
 import streamlit as st
 from dotenv import load_dotenv
 
-from langchain_community.document_loaders import TextLoader, PyPDFLoader, WebBaseLoader
+from langchain_community.document_loaders import TextLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnableLambda, RunnablePassthrough
-from operator import itemgetter
+from langchain_core.runnables import RunnableLambda
 
 load_dotenv()
 google_api_key = os.getenv("GOOGLE_API_KEY")
@@ -23,30 +40,22 @@ if not google_api_key:
 os.environ["GOOGLE_API_KEY"] = google_api_key
 
 EMBEDDING_MODEL = "models/gemini-embedding-001"
-CHAT_MODEL = "gemini-3.8-flash"
+CHAT_MODEL = "gemini-3.5-flash-lite"
+
 
 @st.cache_resource(show_spinner="Memuat dan mengindeks dokumen...")
 def build_vector_store():
     documents = []
 
-    # Load speech.txt
     speech_path = os.path.join("rag", "speech.txt")
     if os.path.exists(speech_path):
         loader = TextLoader(speech_path, encoding="utf-8")
         documents.extend(loader.load())
 
-    # Load PDF
     pdf_path = os.path.join("rag", "CV-Gilar_Sumilar.pdf")
     if os.path.exists(pdf_path):
         loader = PyPDFLoader(pdf_path)
         documents.extend(loader.load())
-
-    # Load web
-    try:
-        loader = WebBaseLoader(web_paths=("https://example.com",))
-        documents.extend(loader.load())
-    except Exception:
-        pass
 
     if not documents:
         raise RuntimeError("Tidak ada dokumen yang berhasil dimuat.")
@@ -62,6 +71,7 @@ def build_vector_store():
     db = FAISS.from_documents(documents=chunks, embedding=embeddings)
     return db
 
+
 try:
     db = build_vector_store()
 except Exception as e:
@@ -73,6 +83,7 @@ retriever = db.as_retriever(search_kwargs={"k": 2})
 llm = ChatGoogleGenerativeAI(
     model=CHAT_MODEL,
     google_api_key=google_api_key,
+    streaming=True,
 )
 
 document_prompt = ChatPromptTemplate.from_messages([
@@ -80,18 +91,15 @@ document_prompt = ChatPromptTemplate.from_messages([
     ("human", "Konteks:\n{context}\n\nPertanyaan: {input}")
 ])
 
+
 def format_docs(docs):
     return "\n\n".join(doc.page_content for doc in docs)
+
 
 document_chain = (
     RunnableLambda(lambda inputs: {**inputs, "context": format_docs(inputs["context"])})
     | document_prompt
     | llm
-)
-
-rag_chain = (
-    RunnablePassthrough.assign(context=itemgetter("input") | retriever)
-    | document_chain
 )
 
 if "messages" not in st.session_state:
@@ -107,11 +115,25 @@ if prompt := st.chat_input("Ketik pertanyaan Anda..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("Mencari jawaban..."):
-            try:
-                response = rag_chain.invoke({"input": prompt})
-                answer = response.content if hasattr(response, "content") else str(response)
-                st.markdown(answer)
-                st.session_state.messages.append({"role": "assistant", "content": answer})
-            except Exception as e:
-                st.error(f"Terjadi kesalahan: {e}")
+        try:
+            t_total = time.perf_counter()
+
+            t0 = time.perf_counter()
+            docs = retriever.invoke(prompt)
+            t_retriever = time.perf_counter() - t0
+            print(f"[TIMER] retriever: {t_retriever:.2f} detik", flush=True)
+
+            # Streaming: jawaban langsung tampil kata per kata.
+            # st.write_stream mengembalikan teks lengkap setelah selesai.
+            answer = st.write_stream(
+                document_chain.stream({"input": prompt, "context": docs})
+            )
+
+            t_all = time.perf_counter() - t_total
+            print(f"[TIMER] TOTAL pertanyaan: {t_all:.2f} detik", flush=True)
+            st.session_state.messages.append({"role": "assistant", "content": answer})
+            st.caption(
+                f"⏱ Retriever: {t_retriever:.2f} dtk | Total: {t_all:.2f} dtk"
+            )
+        except Exception as e:
+            st.error(f"Terjadi kesalahan: {e}")
