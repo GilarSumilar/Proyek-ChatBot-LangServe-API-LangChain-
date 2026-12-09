@@ -1,22 +1,20 @@
-# streamlit_rag_fast.py — VERSI CEPAT untuk rag/streamlit_rag.py
+# streamlit_rag.py — VERSI AGENTIC (LLM dulu, baru cari dokumen)
 # Dijalankan dari ROOT proyek: streamlit run rag/streamlit_rag.py
-# (file ini menggantikan rag/streamlit_rag.py; path rag/speech.txt dan
-#  rag/CV-Gilar_Sumilar.pdf di bawah ini relatif terhadap root proyek.)
-# Perubahan dari rag/streamlit_rag.py yang asli:
-# 1. Model chat diganti ke gemini-3.5-flash-lite (terbukti jalan di tes 2026-12-08,
-#    sedangkan gemini-3.8-flash saat itu 503 karena kelebihan permintaan).
-# 2. WebBaseLoader example.com dihapus (tidak relevan, hanya menahan startup).
-# 3. Jawaban di-streaming, jadi muncul kata per kata, tidak menunggu selesai.
-# 4. Timer sederhana tetap ada, supaya terlihat bedanya.
-# 5. Prompt diperbaiki 2026-12-08: sapaan dan pertanyaan identitas tidak lagi
-#    dijawab "Tidak ditemukan.", dan "Tidak ditemukan dalam dokumen." hanya
-#    untuk pertanyaan faktual yang memang tidak ada di konteks.
-# TIDAK ADA save_local / load_local FAISS di file ini.
+# (path rag/speech.txt dan rag/CV-Gilar_Sumilar.pdf relatif terhadap root.)
 #
-# CARA PAKAI:
-# 1. Simpan file ini sebagai rag/streamlit_rag.py (menggantikan file lama).
-# 2. Pastikan .env dengan GOOGLE_API_KEY ada di root.
-# 3. Jalankan dari root: streamlit run rag/streamlit_rag.py
+# Perubahan dari RAG klasik:
+# - Dulu: pertanyaan -> retriever (selalu) -> LLM jawab.
+# - Sekarang: pertanyaan -> LLM (agent) dulu -> LLM putuskan sendiri
+#   perlu cari dokumen atau tidak -> kalau perlu, LLM panggil tool
+#   search_dokumen dengan kata kunci buatannya sendiri -> hasil tool
+#   kembali ke LLM -> LLM jawab (atau cari lagi, maks. 3 langkah).
+# - Sapaan dan pertanyaan identitas dijawab langsung tanpa tool.
+# - Model chat tetap gemini-3.5-flash-lite, embedding tetap
+#   models/gemini-embedding-001, retriever k=2.
+# - TIDAK ADA save_local / load_local FAISS di file ini.
+# - Karena agent butuh beberapa giliran LLM, jawaban tidak lagi
+#   di-streaming kata per kata; sebagai gantinya ditampilkan langkah
+#   tool yang dipakai di bawah jawaban.
 
 import os
 import time
@@ -27,14 +25,15 @@ from langchain_community.document_loaders import TextLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnableLambda
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.tools import tool
+from langchain.agents import AgentExecutor, create_tool_calling_agent
 
 load_dotenv()
 google_api_key = os.getenv("GOOGLE_API_KEY")
 
 st.set_page_config(page_title="RAG Chatbot - Gilar Sumilar", page_icon=":books:")
-st.title("RAG Chatbot (Google Gemini + FAISS)")
+st.title("RAG Chatbot (Google Gemini + FAISS) — Agentic")
 
 if not google_api_key:
     st.error("GOOGLE_API_KEY belum diatur. Tambahkan ke file .env di root proyek.")
@@ -83,43 +82,58 @@ except Exception as e:
 
 retriever = db.as_retriever(search_kwargs={"k": 2})
 
+
+@tool
+def search_dokumen(query: str) -> str:
+    """Cari potongan dokumen yang relevan dengan pertanyaan.
+
+    Gunakan tool ini HANYA untuk pertanyaan faktual yang jawabannya
+    mungkin ada di dokumen (speech.txt dan CV Gilar Sumilar), misalnya
+    tentang pengalaman kerja, pendidikan, atau isi pidato.
+    Jangan gunakan untuk sapaan atau pertanyaan tentang identitas chatbot.
+    """
+    docs = retriever.invoke(query)
+    if not docs:
+        return "Tidak ada dokumen yang relevan ditemukan."
+    return "\n\n".join(doc.page_content for doc in docs)
+
+
 llm = ChatGoogleGenerativeAI(
     model=CHAT_MODEL,
     google_api_key=google_api_key,
-    streaming=True,
 )
 
-document_prompt = ChatPromptTemplate.from_messages([
+agent_prompt = ChatPromptTemplate.from_messages([
     (
         "system",
         "Kamu adalah chatbot RAG Gilar Sumilar, asisten AI yang menjawab "
         "berdasarkan dokumen yang tersedia (speech.txt dan CV Gilar Sumilar). "
         "Kamu bukan Gilar Sumilar, jangan mengaku sebagai dia.\n\n"
-        "Aturan menjawab:\n"
-        "1. Sapaan atau basa-basi (misalnya halo, hai, selamat pagi, apa kabar): "
-        "jawab dengan ramah, perkenalkan dirimu singkat sebagai chatbot RAG "
-        "Gilar Sumilar, dan tawarkan bantuan. Jangan jawab 'Tidak ditemukan.'\n"
+        "Kamu punya satu tool: search_dokumen.\n"
+        "1. Sapaan atau basa-basi (misalnya halo, hai, selamat pagi): "
+        "jawab langsung dengan ramah, tanpa memanggil tool.\n"
         "2. Pertanyaan tentang identitasmu (misalnya siapa kamu, siapa yang menjawab): "
-        "jawab bahwa kamu adalah chatbot RAG Gilar Sumilar, bukan Gilar sendiri.\n"
-        "3. Pertanyaan faktual tentang isi dokumen: jawab hanya berdasarkan konteks "
-        "berikut. Jangan mengarang atau menambahkan fakta dari luar konteks.\n"
-        "4. Jika jawaban faktual tidak ada dalam konteks, katakan: "
-        "'Tidak ditemukan dalam dokumen.' Lalu sebutkan secara singkat topik apa "
-        "saja yang bisa kamu jawab dari dokumen tersebut.\n"
+        "jawab langsung bahwa kamu adalah chatbot RAG Gilar Sumilar, "
+        "bukan Gilar sendiri, tanpa memanggil tool.\n"
+        "3. Pertanyaan faktual tentang isi dokumen: panggil search_dokumen "
+        "dengan kata kunci yang kamu buat dari pertanyaan pengguna, lalu "
+        "jawab hanya berdasarkan hasil tool itu. Jangan mengarang.\n"
+        "4. Jika hasil tool tidak relevan atau tidak ada jawabannya, katakan: "
+        "'Tidak ditemukan dalam dokumen.'\n"
         "Jawablah dalam Bahasa Indonesia, kecuali pengguna memakai bahasa lain.",
     ),
-    ("human", "Konteks:\n{context}\n\nPertanyaan: {input}")
+    ("human", "{input}"),
+    MessagesPlaceholder(variable_name="agent_scratchpad"),
 ])
 
-
-def format_docs(docs):
-    return "\n\n".join(doc.page_content for doc in docs)
-
-
-document_chain = (
-    RunnableLambda(lambda inputs: {**inputs, "context": format_docs(inputs["context"])})
-    | document_prompt
-    | llm
+agent = create_tool_calling_agent(llm, [search_dokumen], agent_prompt)
+agent_executor = AgentExecutor(
+    agent=agent,
+    tools=[search_dokumen],
+    verbose=True,
+    max_iterations=3,
+    handle_parsing_errors=True,
+    return_intermediate_steps=True,
 )
 
 if "messages" not in st.session_state:
@@ -135,25 +149,25 @@ if prompt := st.chat_input("Ketik pertanyaan Anda..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        try:
-            t_total = time.perf_counter()
+        with st.spinner("Berpikir... (LLM memutuskan dulu, baru cari dokumen bila perlu)"):
+            try:
+                t_total = time.perf_counter()
+                response = agent_executor.invoke({"input": prompt})
+                t_all = time.perf_counter() - t_total
 
-            t0 = time.perf_counter()
-            docs = retriever.invoke(prompt)
-            t_retriever = time.perf_counter() - t0
-            print(f"[TIMER] retriever: {t_retriever:.2f} detik", flush=True)
+                answer = response.get("output", "")
+                st.markdown(answer)
+                st.session_state.messages.append({"role": "assistant", "content": answer})
 
-            # Streaming: jawaban langsung tampil kata per kata.
-            # st.write_stream mengembalikan teks lengkap setelah selesai.
-            answer = st.write_stream(
-                document_chain.stream({"input": prompt, "context": docs})
-            )
-
-            t_all = time.perf_counter() - t_total
-            print(f"[TIMER] TOTAL pertanyaan: {t_all:.2f} detik", flush=True)
-            st.session_state.messages.append({"role": "assistant", "content": answer})
-            st.caption(
-                f"⏱ Retriever: {t_retriever:.2f} dtk | Total: {t_all:.2f} dtk"
-            )
-        except Exception as e:
-            st.error(f"Terjadi kesalahan: {e}")
+                steps = response.get("intermediate_steps", [])
+                if steps:
+                    calls = []
+                    for action, _observation in steps:
+                        calls.append(f"{action.tool}({action.tool_input})")
+                    st.caption(f"🔧 Tool dipakai: {', '.join(calls)}")
+                else:
+                    st.caption("🔧 Tool tidak dipakai — dijawab langsung oleh LLM.")
+                st.caption(f"⏱ Total: {t_all:.2f} dtk")
+                print(f"[TIMER] TOTAL pertanyaan (agentic): {t_all:.2f} detik", flush=True)
+            except Exception as e:
+                st.error(f"Terjadi kesalahan: {e}")
