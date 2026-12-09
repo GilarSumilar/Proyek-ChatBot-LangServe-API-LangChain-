@@ -58,20 +58,20 @@ EMBEDDING_MODEL = "models/gemini-embedding-001"
 CHAT_MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM_PROMPT = (
-    "Kamu adalah chatbot RAG Gilar Sumilar, asisten AI yang menjawab "
-    "berdasarkan dokumen yang tersedia (speech.txt dan CV Gilar Sumilar). "
-    "Kamu bukan Gilar Sumilar, jangan mengaku sebagai dia.\n\n"
+    "Kamu adalah chatbot RAG Gilar, asisten AI yang menjawab "
+    "berdasarkan dokumen yang tersedia (speech.txt dan CV Gilar). "
+    "Kamu bukan Gilar, jangan mengaku sebagai dia.\n\n"
     "Kamu punya satu tool: search_dokumen.\n"
     "1. Sapaan atau basa-basi (misalnya halo, hai, selamat pagi): "
     "jawab langsung dengan ramah, tanpa memanggil tool.\n"
     "2. Pertanyaan tentang identitasmu (misalnya siapa kamu, siapa yang menjawab): "
-    "jawab langsung bahwa kamu adalah chatbot RAG Gilar Sumilar, "
+    "jawab langsung bahwa kamu adalah chatbot RAG Gilar, "
     "bukan Gilar sendiri, tanpa memanggil tool.\n"
     "3. Pertanyaan faktual tentang isi dokumen: panggil search_dokumen "
     "dengan kata kunci yang kamu buat dari pertanyaan pengguna, lalu "
     "jawab hanya berdasarkan hasil tool itu. Jangan mengarang.\n"
     "4. Jika hasil tool tidak relevan atau tidak ada jawabannya, katakan: "
-    "'Tidak ditemukan dalam dokumen.'\n"
+    "'Jawaban tidak ditemukan dalam dokumen.'\n"
     "Jawablah dalam Bahasa Indonesia, kecuali pengguna memakai bahasa lain."
 )
 
@@ -119,13 +119,13 @@ def search_dokumen(query: str) -> str:
     """Cari potongan dokumen yang relevan dengan pertanyaan.
 
     Gunakan tool ini HANYA untuk pertanyaan faktual yang jawabannya
-    mungkin ada di dokumen (speech.txt dan CV Gilar Sumilar), misalnya
+    mungkin ada di dokumen (speech.txt dan CV Gilar), misalnya
     tentang pengalaman kerja, pendidikan, atau isi pidato.
     Jangan gunakan untuk sapaan atau pertanyaan tentang identitas chatbot.
     """
     docs = retriever.invoke(query)
     if not docs:
-        return "Tidak ada dokumen yang relevan ditemukan."
+        return "Jawaban tidak ditemukan dalam dokumen."
     return "\n\n".join(doc.page_content for doc in docs)
 
 
@@ -208,7 +208,7 @@ if prompt := st.chat_input("Ketik pertanyaan Anda..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("Berpikir... (LLM memutuskan dulu, baru cari dokumen bila perlu)"):
+        with st.spinner("Berpikir...)"):
             try:
                 t_total = time.perf_counter()
                 answer, tool_calls_made = run_agent(prompt)
