@@ -33,7 +33,7 @@ from langchain_core.runnables import RunnableLambda
 load_dotenv()
 google_api_key = os.getenv("GOOGLE_API_KEY")
 
-st.set_page_config(page_title="RAG Chatbot - Gilar Sumilar", page_icon=":books:")
+st.set_page_config(page_title="RAG Chatbot - Gilar", page_icon=":books:")
 st.title("RAG Chatbot (Google Gemini + FAISS)")
 
 if not google_api_key:
@@ -92,15 +92,15 @@ llm = ChatGoogleGenerativeAI(
 document_prompt = ChatPromptTemplate.from_messages([
     (
         "system",
-        "Kamu adalah chatbot RAG Gilar Sumilar, asisten AI yang menjawab "
-        "berdasarkan dokumen yang tersedia (speech.txt dan CV Gilar Sumilar). "
-        "Kamu bukan Gilar Sumilar, jangan mengaku sebagai dia.\n\n"
+        "Kamu adalah chatbot RAG Gilar, asisten AI yang menjawab "
+        "berdasarkan dokumen yang tersedia (speech.txt dan CV Gilar). "
+        "Kamu bukan Gilar, jangan mengaku sebagai dia.\n\n"
         "Aturan menjawab:\n"
         "1. Sapaan atau basa-basi (misalnya halo, hai, selamat pagi, apa kabar): "
         "jawab dengan ramah, perkenalkan dirimu singkat sebagai chatbot RAG "
-        "Gilar Sumilar, dan tawarkan bantuan. Jangan jawab 'Tidak ditemukan.'\n"
+        "Gilar, dan tawarkan bantuan. Jangan jawab 'Tidak ditemukan.'\n"
         "2. Pertanyaan tentang identitasmu (misalnya siapa kamu, siapa yang menjawab): "
-        "jawab bahwa kamu adalah chatbot RAG Gilar Sumilar, bukan Gilar sendiri.\n"
+        "jawab bahwa kamu adalah chatbot RAG Gilar, bukan Gilar sendiri.\n"
         "3. Pertanyaan faktual tentang isi dokumen: jawab hanya berdasarkan konteks "
         "berikut. Jangan mengarang atau menambahkan fakta dari luar konteks.\n"
         "4. Jika jawaban faktual tidak ada dalam konteks, katakan: "
