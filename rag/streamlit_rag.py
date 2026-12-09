@@ -22,6 +22,13 @@
 # `llm.bind_tools([search_dokumen])`, hanya memakai langchain_core
 # dan langchain_google_genai — sama seperti versi RAG klasik yang
 # sebelumnya sudah bisa jalan.
+#
+# PERBAIKAN 2026-12-09 (thought_signature): versi v2 mengirim balik
+# AIMessage berisi functionCall + ToolMessage ke Gemini, dan
+# langchain-google-genai 2.1.12 membuang thought_signature saat
+# mengubahnya, sehingga Gemini menolak dengan 400. Versi v3 ini tidak
+# pernah mengirim balik functionCall; hasil tool ditempel sebagai
+# teks biasa di pesan Human berikutnya.
 
 import os
 import time
@@ -32,7 +39,7 @@ from langchain_community.document_loaders import TextLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
-from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
+from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_core.tools import tool
 
 load_dotenv()
@@ -134,27 +141,57 @@ def run_agent(user_question: str):
 
     Mengembalikan (jawaban, daftar_panggilan_tool).
     Tidak memakai langchain.agents, supaya jalan di Python 3.14.
+
+    PERBAIKAN 2026-12-09 (thought_signature): versi sebelumnya mengirim
+    balik AIMessage berisi functionCall + ToolMessage ke Gemini, dan
+    langchain-google-genai 2.1.12 membuang thought_signature saat
+    mengubah pesan itu ke format Gemini, sehingga Gemini menolak dengan
+    400 "Function call is missing a thought_signature".
+    Versi ini TIDAK PERNAH mengirim balik functionCall / ToolMessage.
+    Hasil tool ditempel sebagai teks biasa di pesan Human berikutnya,
+    jadi tidak ada functionCall yang perlu di-replay.
     """
-    messages = [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=user_question)]
     tool_calls_made = []
+    search_results = []
 
     for _step in range(3):
-        response = llm_with_tools.invoke(messages)
-        messages.append(response)
+        # Tiap langkah adalah panggilan baru yang bersih: sistem +
+        # pertanyaan + hasil pencarian sejauh ini (sebagai teks biasa).
+        question_text = user_question
+        if search_results:
+            question_text += (
+                "\n\nHasil pencarian dokumen sejauh ini:\n"
+                + "\n\n---\n\n".join(search_results)
+                + "\n\nJawablah pertanyaan di atas berdasarkan hasil pencarian itu. "
+                "Jika masih kurang, kamu boleh memanggil search_dokumen lagi "
+                "dengan kata kunci yang berbeda."
+            )
+
+        response = llm_with_tools.invoke(
+            [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=question_text)]
+        )
 
         if not getattr(response, "tool_calls", None):
             return response.content, tool_calls_made
 
+        # LLM mau cari dokumen: jalankan tool-nya, simpan hasilnya
+        # sebagai teks, lalu ulangi loop (panggilan baru, tanpa
+        # mengirim balik functionCall-nya).
         for tool_call in response.tool_calls:
             tool_calls_made.append(f"{tool_call['name']}({tool_call['args']})")
-            # Jalankan tool-nya (retriever), lalu kirim hasilnya balik ke LLM.
             result = search_dokumen.invoke(tool_call["args"])
-            messages.append(
-                ToolMessage(content=str(result), tool_call_id=tool_call["id"])
-            )
+            search_results.append(str(result))
 
-    # Setelah 3 langkah, minta jawaban akhir dari riwayat percakapan.
-    final = llm.invoke(messages)
+    # Setelah 3 langkah masih mau cari: jawab dari hasil yang ada.
+    final_text = (
+        user_question
+        + "\n\nHasil pencarian dokumen:\n"
+        + "\n\n---\n\n".join(search_results)
+        + "\n\nJawablah pertanyaan di atas hanya berdasarkan hasil pencarian itu."
+    )
+    final = llm.invoke(
+        [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=final_text)]
+    )
     return final.content, tool_calls_made
 
 
