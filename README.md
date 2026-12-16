@@ -11,19 +11,25 @@ Buat ChatBot/
 ├── api/
 │   ├── app.py          # FastAPI backend server dengan rute LangServe (/gemini & /ollama)
 │   ├── client.py       # Streamlit client untuk berinteraksi dengan LangServe API
-│   └── cline.py        # Salinan client streamlit
+│   └── cline.py        # Salinan client streamlit (legacy, rute /essay & /poem — jangan dipakai)
 ├── chatbot/
 │   ├── app.py          # Antarmuka chatbot Streamlit langsung dengan Google Gemini
 │   ├── localama.py     # Antarmuka chatbot Streamlit langsung dengan Ollama (Llama 3.2)
 │   └── requirements.txt
 ├── rag/
-│   ├── simplerag.ipynb  # Contoh load, split, embedding, dan pencarian dokumen
-│   ├──  CV-Gilar_Sumilar.pdf
-│   └── speech.txt
+│   ├── simplerag.ipynb      # Contoh RAG sederhana: load, split, embedding, dan pencarian dokumen
+│   ├── streamlit_rag.py     # Web RAG agentic (Streamlit): upload PDF, save/load FAISS, tool search_dokumen
+│   ├── cv-gilar-sumilar-master.pdf
+│   ├── speech.txt
+│   ├── uploads/             # Folder PDF hasil upload via sidebar (dibuat otomatis, masuk .gitignore)
+│   └── faiss_index/         # Index FAISS tersimpan (dibuat otomatis, masuk .gitignore)
 ├── agents/
 │   └── agents.ipynb    # Assistant dengan routing Wikipedia, Arxiv, dan LangSmith
 ├── .env                # File konfigurasi API Key (Google, LangChain)
+├── .gitignore          # Mengabaikan .env, rag/uploads/, rag/faiss_index/
 ├── requirements.txt    # Daftar dependensi lengkap proyek
+├── SYSTEM.md           # Dokumentasi sistem plain text
+├── FLOW_RAG.txt        # Diagram alur RAG (plain text)
 └── README.md           # Petunjuk penggunaan proyek
 ```
 
@@ -98,8 +104,8 @@ py -m streamlit run chatbot\app.py
 
 Backend ini menyajikan rute Runnable LangChain:
 
-- `/gemini` : Pembuatan essay menggunakan Google Gemini
-- `/ollama` : Pembuatan puisi menggunakan Ollama Llama 3.2
+- `/gemini` : Pembuatan essay menggunakan Google Gemini (`gemini-3.5-flash-lite`)
+- `/ollama` : Pembuatan puisi menggunakan Ollama Llama 3.2 (`llama3.2:latest`)
 
 Jalankan server API:
 
@@ -134,9 +140,9 @@ Contoh RAG tersedia di [rag/simplerag.ipynb](rag/simplerag.ipynb). Notebook ini 
 - Memuat dokumen PDF menggunakan `PyPDFLoader`.
 - Memuat konten web menggunakan `WebBaseLoader`.
 - Memecah dokumen menjadi chunk berukuran 1000 karakter dengan overlap 200 karakter.
-- Membuat embedding menggunakan Google Gemini.
-- Menyimpan dan mencari dokumen dengan FAISS.
-- Mengambil konteks melalui Retriever, memprosesnya dengan Document Chain, dan menghasilkan jawaban melalui model chat Gemini.
+- Membuat embedding menggunakan Google Gemini (`models/gemini-embedding-001`).
+- Menyimpan dan mencari dokumen dengan FAISS (hanya 15 chunk pertama yang diindeks di notebook ini).
+- Mengambil konteks melalui Retriever, memprosesnya dengan Document Chain, dan menghasilkan jawaban melalui model chat Gemini (`gemini-3.8-flash`).
 
 Pastikan file `.env` berisi `GOOGLE_API_KEY`, kemudian jalankan notebook:
 
@@ -145,7 +151,7 @@ cd rag
 py -m jupyter notebook simplerag.ipynb
 ```
 
-Jalankan cell notebook dari atas ke bawah. Menjalankan Jupyter dari folder `rag/` membuat file `speech.txt` dan `CV-Gilar_Sumilar.pdf` dapat ditemukan relatif terhadap notebook.
+Jalankan cell notebook dari atas ke bawah. Menjalankan Jupyter dari folder `rag/` membuat file `speech.txt` dan `cv-gilar-sumilar-master.pdf` dapat ditemukan relatif terhadap notebook.
 
 Contoh query pada notebook:
 
@@ -153,15 +159,24 @@ Contoh query pada notebook:
 query = "Apa saja pengalaman kerja Gilar Sumilar?"
 ```
 
-### Opsi 5: RAG Chatbot (Streamlit Web)
+---
 
-Antarmuka web RAG menggunakan Google Gemini + FAISS dengan dokumen dari `rag/speech.txt`, `rag/CV-Gilar_Sumilar.pdf`, dan web.
+### Opsi 5: RAG Chatbot Agentic (Streamlit Web)
+
+Antarmuka web RAG di [rag/streamlit_rag.py](rag/streamlit_rag.py) menggunakan pola **agentic**: LLM (`gemini-3.5-flash-lite`) memutuskan sendiri apakah perlu memanggil tool `search_dokumen` untuk mencari di dokumen, atau menjawab langsung untuk sapaan/identitas. Loop agent ditulis manual dengan `llm.bind_tools` (tanpa `langchain.agents`, agar tetap jalan di Python 3.14).
+
+- Sumber pengetahuan: `rag/speech.txt`, `rag/cv-gilar-sumilar-master.pdf`, dan PDF yang di-upload lewat sidebar (disimpan di `rag/uploads/`).
+- Embedding: `models/gemini-embedding-001`, chunk 1000/overlap 200, retriever `k=2`.
+- Index FAISS disimpan di `rag/faiss_index/` dan dicache berdasarkan hash isi file pengetahuan. Jika pengetahuan tidak berubah, index dimuat dari disk tanpa embedding ulang; jika berubah, index dibangun ulang dan disimpan lagi.
+- Folder `rag/uploads/` dan `rag/faiss_index/` masuk `.gitignore` (file pribadi/buatan runtime, jangan di-commit).
+
+Jalankan dari direktori utama proyek (path di dalam kode dihitung dari lokasi file, `.env` dibaca dari root proyek):
 
 ```powershell
 py -m streamlit run rag\streamlit_rag.py
 ```
 
-> Buka browser di `http://localhost:8501`.
+> Buka browser di `http://localhost:8501`. Di sidebar Anda bisa meng-upload PDF, melihat daftar file pengetahuan, membangun ulang index, atau menghapus PDF upload + index.
 
 ---
 

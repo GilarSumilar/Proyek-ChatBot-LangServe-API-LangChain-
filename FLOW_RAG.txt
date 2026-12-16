@@ -1,3 +1,49 @@
+ALUR RAG AGENTIC (rag/streamlit_rag.py - aplikasi web saat ini)
+
+Dokumen pengetahuan (speech.txt, CV, PDF upload)
+  |
+  v
+Hash pengetahuan (isi file + model embedding + ukuran chunk)
+  |
+  +--> Hash sama dengan metadata index? --> YA --> Muat FAISS dari disk
+  |                                                  (rag/faiss_index/)
+  v
+TIDAK / belum ada index
+  |
+  v
+Load (TextLoader, PyPDFLoader)
+  |
+  v
+Text Splitter (RecursiveCharacterTextSplitter, chunk 1000, overlap 200)
+  |
+  v
+Embedding (GoogleGenerativeAIEmbeddings, models/gemini-embedding-001)
+  |
+  v
+FAISS (vector store) --> simpan ke disk (rag/faiss_index + metadata.json)
+  |
+  v
+Pertanyaan pengguna --> LLM (gemini-3.5-flash-lite) + System Prompt
+  |
+  +--> Sapaan / identitas? --> Jawab langsung, tanpa tool
+  |
+  +--> Faktual tentang dokumen? --> Tool search_dokumen
+                                        |
+                                        v
+                                     Retriever (k=2)
+                                        |
+                                        v
+                                     Hasil tool ditempel sebagai teks
+                                        |
+                                        v
+                                     LLM menjawab hanya dari hasil tool
+  |
+  v
+Jawaban (Answer) + caption sumber & timer
+
+
+ALUR RAG SEDERHANA (rag/simplerag.ipynb - notebook)
+
 Website / Dokumen / Teks
   |
   v
@@ -7,10 +53,10 @@ Load (PyPDFLoader, TextLoader, WebBaseLoader)
 Text Splitter (RecursiveCharacterTextSplitter, chunk 1000, overlap 200)
   |
   v
-Embedding (GoogleGenerativeAIEmbeddings, models/gemini-embedding-001)
+Embedding (GoogleGenerativeAIEmbeddings, gemini-embedding-001)
   |
   v
-FAISS (vector store)  
+FAISS (vector store, hanya 15 chunk pertama)
   |
   v
 Retriever (db.as_retriever, k=2)

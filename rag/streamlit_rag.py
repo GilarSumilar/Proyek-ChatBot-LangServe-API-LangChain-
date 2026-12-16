@@ -1,5 +1,8 @@
 # streamlit_rag.py — VERSI AGENTIC + UPLOAD BANYAK PDF + SAVE/LOAD FAISS
-# Dijalankan dari ROOT proyek: streamlit run rag/streamlit_rag.py
+# Path dihitung dari lokasi file ini, jadi aplikasi bisa dijalankan
+# dari root proyek (py -m streamlit run rag/streamlit_rag.py) maupun
+# dari dalam folder rag/ (py -m streamlit run streamlit_rag.py).
+# File .env tetap dibaca dari root proyek.
 #
 # Pengetahuan chatbot berasal dari:
 #   1. rag/speech.txt                 (bawaan, jika ada)
@@ -52,8 +55,6 @@ from langchain_core.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-load_dotenv()
-
 # ---------------------------------------------------------------------------
 # Konfigurasi
 # ---------------------------------------------------------------------------
@@ -64,12 +65,34 @@ CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 200
 RETRIEVER_K = 2
 
-RAG_DIR = Path("rag")
+# Path absolut dari lokasi file ini, BUKAN dari folder tempat perintah
+# dijalankan (cwd). File ini ada di <root proyek>/rag/streamlit_rag.py,
+# jadi folder rag/ adalah parent-nya dan root proyek satu tingkat di atasnya.
+# Dengan begitu aplikasi tetap menemukan speech.txt, CV, uploads,
+# faiss_index, dan .env, dari folder mana pun ia dijalankan.
+RAG_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = RAG_DIR.parent
+ENV_PATH = PROJECT_ROOT / ".env"
 SPEECH_PATH = RAG_DIR / "speech.txt"
-CV_PATH = RAG_DIR / "CV-Gilar_Sumilar.pdf"
+CV_PATH = RAG_DIR / "cv-gilar_sumilar-master.pdf"
 UPLOAD_DIR = RAG_DIR / "uploads"
 INDEX_DIR = RAG_DIR / "faiss_index"
 METADATA_PATH = INDEX_DIR / "metadata.json"
+
+load_dotenv(ENV_PATH)
+
+
+def display_path(path: Path) -> str:
+    """Path relatif terhadap root proyek, untuk tampilan, hash, dan metadata.
+
+    Contoh: rag/speech.txt, rag/uploads/dokumen.pdf.
+    Memakai path relatif membuat hash index tetap sama walaupun
+    folder proyek dipindah ke lokasi lain.
+    """
+    try:
+        return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return path.name
 
 SYSTEM_PROMPT = (
     "Kamu adalah chatbot RAG Gilar, asisten AI yang menjawab "
@@ -133,7 +156,7 @@ def compute_knowledge_hash(files: list[Path]) -> str:
     hasher.update(EMBEDDING_MODEL.encode("utf-8"))
     hasher.update(f"|chunk={CHUNK_SIZE}|overlap={CHUNK_OVERLAP}".encode("utf-8"))
     for path in files:
-        hasher.update(f"|file={path.as_posix()}|".encode("utf-8"))
+        hasher.update(f"|file={display_path(path)}|".encode("utf-8"))
         with path.open("rb") as f:
             for block in iter(lambda: f.read(1024 * 1024), b""):
                 hasher.update(block)
@@ -178,7 +201,7 @@ def load_documents(files: list[Path]):
 
         for doc in loaded:
             doc.metadata["source_name"] = path.name
-            doc.metadata["source_path"] = path.as_posix()
+            doc.metadata["source_path"] = display_path(path)
         documents.extend(loaded)
 
     return documents, warnings
@@ -229,7 +252,7 @@ def build_and_save_index(files: list[Path], index_hash: str, google_api_key: str
         "embedding_model": EMBEDDING_MODEL,
         "chunk_size": CHUNK_SIZE,
         "chunk_overlap": CHUNK_OVERLAP,
-        "files": [path.as_posix() for path in files],
+        "files": [display_path(path) for path in files],
         "chunk_count": len(chunks),
         "built_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -441,7 +464,7 @@ def render_sidebar(google_api_key: str) -> bool:
         files = knowledge_files()
         if files:
             for path in files:
-                st.write(f"- `{path.as_posix()}`")
+                st.write(f"- `{display_path(path)}`")
         else:
             st.write("Belum ada file pengetahuan.")
 

@@ -6,23 +6,28 @@ Proyek ini berisi implementasi chatbot berbasis LangChain menggunakan model loka
 STRUKTUR DIREKTORI
 Buat ChatBot/
 ├── api/
-│ ├── app.py # FastAPI backend server dengan rute LangServe (/gemini & /ollama)
-│ ├── client.py # Streamlit client untuk berinteraksi dengan LangServe API
-│ └── cline.py # Salinan client streamlit
+│   ├── app.py          # FastAPI backend server dengan rute LangServe (/gemini & /ollama)
+│   ├── client.py       # Streamlit client untuk berinteraksi dengan LangServe API
+│   └── cline.py        # Salinan client streamlit (legacy, rute /essay & /poem - jangan dipakai)
 ├── chatbot/
-│ ├── app.py # Antarmuka chatbot Streamlit langsung dengan Google Gemini
-│ ├── localama.py # Antarmuka chatbot Streamlit langsung dengan Ollama (Llama 3.2)
-│ └── requirements.txt
+│   ├── app.py          # Antarmuka chatbot Streamlit langsung dengan Google Gemini
+│   ├── localama.py     # Antarmuka chatbot Streamlit langsung dengan Ollama (Llama 3.2)
+│   └── requirements.txt
 ├── rag/
-│ ├── simplerag.ipynb # Contoh load, split, embedding, dan pencarian dokumen
-│ ├── CV-Gilar_Sumilar.pdf
-│ └── speech.txt
+│   ├── simplerag.ipynb      # Contoh RAG sederhana: load, split, embedding, pencarian dokumen
+│   ├── streamlit_rag.py     # Web RAG agentic (Streamlit): upload PDF, save/load FAISS
+│   ├── cv-gilar-sumilar-master.pdf
+│   ├── speech.txt
+│   ├── uploads/             # Folder PDF hasil upload via sidebar (otomatis, masuk .gitignore)
+│   └── faiss_index/         # Index FAISS tersimpan (otomatis, masuk .gitignore)
 ├── agents/
-│ └── agents.ipynb # Assistant dengan routing Wikipedia, Arxiv, dan LangSmith
-│ └── agents.ipynb # Assistant dengan routing Wikipedia, Arxiv, dan LangSmith
-├── .env # File konfigurasi API Key (Google, LangChain)
-├── requirements.txt # Daftar dependensi lengkap proyek
-└── README.md # Petunjuk penggunaan proyek
+│   └── agents.ipynb    # Assistant dengan routing Wikipedia, Arxiv, dan LangSmith
+├── .env                # File konfigurasi API Key (Google, LangChain)
+├── .gitignore          # Mengabaikan .env, rag/uploads/, rag/faiss_index/
+├── requirements.txt    # Daftar dependensi lengkap proyek
+├── SYSTEM.md           # Dokumentasi sistem plain text (file ini)
+├── FLOW_RAG.txt        # Diagram alur RAG (plain text)
+└── README.md           # Petunjuk penggunaan proyek
 
 PRASYARAT SISTEM
 
@@ -57,6 +62,13 @@ LangServe Playground Gemini: http://localhost:8000/gemini/playground/
 
 Opsi 4: Menjalankan Client Streamlit untuk LangServe
 py -m streamlit run api\client.py
+Buka http://localhost:8501
+
+Opsi 5: RAG Chatbot Agentic (Streamlit Web)
+py -m streamlit run rag\streamlit_rag.py
+Buka http://localhost:8501
+Catatan: jalankan dari root proyek. Path di kode dihitung dari lokasi file,
+.env dibaca dari root proyek. Upload PDF lewat sidebar (multi-file).
 
 RUTE API LANG SERVE
 
@@ -64,17 +76,32 @@ RUTE API LANG SERVE
 - /ollama : Pembuatan puisi menggunakan Ollama Llama 3.2 (model: llama3.2:latest)
 
 MENJALANKAN CONTOH RAG
-Notebook rag/simplerag.ipynb mendemonstrasikan:
 
+A. Notebook rag/simplerag.ipynb (RAG sederhana, Document Chain):
 - Memuat teks dari speech.txt
 - Memuat dokumen PDF menggunakan PyPDFLoader
 - Memuat konten web menggunakan WebBaseLoader
 - Memecah dokumen menjadi chunk (1000 karakter, overlap 200)
 - Membuat embedding menggunakan Google Gemini (models/gemini-embedding-001)
-- Menyimpan dan mencari dokumen dengan FAISS
+- Menyimpan dan mencari dokumen dengan FAISS (hanya 15 chunk pertama)
 - Mengambil konteks melalui Retriever, memprosesnya dengan Document Chain, dan menghasilkan jawaban melalui model chat Gemini (gemini-3.8-flash)
 
 Jalankan: cd rag, lalu py -m jupyter notebook simplerag.ipynb
+
+B. Web rag/streamlit_rag.py (RAG agentic):
+- LLM (gemini-3.5-flash-lite) dulu, baru panggil tool search_dokumen bila perlu.
+  Sapaan dan pertanyaan identitas dijawab langsung tanpa tool.
+- Loop agent manual dengan llm.bind_tools([search_dokumen]), TANPA
+  langchain.agents (gagal di Python 3.14). Hasil tool ditempel sebagai
+  teks biasa, tidak mengirim balik functionCall ke Gemini.
+- Sumber pengetahuan: rag/speech.txt, rag/cv-gilar-sumilar-master.pdf,
+  dan PDF yang di-upload lewat sidebar (rag/uploads/).
+- Embedding models/gemini-embedding-001, chunk 1000/overlap 200, retriever k=2.
+- Index FAISS disimpan di rag/faiss_index/ dengan metadata.json berisi
+  hash pengetahuan. Hash sama: muat dari disk. Berubah: bangun ulang.
+- Folder rag/uploads/ dan rag/faiss_index/ masuk .gitignore.
+
+Jalankan: py -m streamlit run rag\streamlit_rag.py
 
 CONTOH QUERY RAG
 query = "Apa saja pengalaman kerja Gilar Sumilar?"
@@ -90,10 +117,12 @@ Jalankan: py -m jupyter notebook agents\agents.ipynb
 
 MODEL YANG DIGUNAKAN
 
-- ChatGoogleGenerativeAI: gemini-3.5-flash-lite (api/app.py, chatbot/app.py)
+- ChatGoogleGenerativeAI: gemini-3.5-flash-lite (api/app.py, chatbot/app.py, rag/streamlit_rag.py)
 - ChatGoogleGenerativeAI: gemini-3.8-flash (agents/agents.ipynb, rag/simplerag.ipynb)
 - ChatOllama: llama3.2:latest (api/app.py, chatbot/localama.py)
-- GoogleGenerativeAIEmbeddings: models/gemini-embedding-001
+- GoogleGenerativeAIEmbeddings: models/gemini-embedding-001 (semua jalur RAG & agents)
+  Catatan: notebook simplerag.ipynb menulis model tanpa prefix "models/",
+  hasilnya sama. Tidak ada embedding HuggingFace di proyek ini.
 
 PAKET UTAMA
 fastapi, uvicorn, langserve[all], sse-starlette, langchain>=0.3.27,<0.4,
@@ -128,5 +157,21 @@ SYSTEM PROMPT (dari kode)
 7. rag/simplerag.ipynb (Document chain):
    System: "Jawab pertanyaan hanya berdasarkan konteks berikut. Jika jawaban tidak ada dalam konteks, katakan tidak ditemukan."
 
+8. rag/streamlit_rag.py (System prompt agentic):
+   "Kamu adalah chatbot RAG Gilar, asisten AI yang menjawab berdasarkan dokumen yang tersedia (speech.txt, CV Gilar, dan PDF yang di-upload pengguna). Kamu bukan Gilar, jangan mengaku sebagai dia.
+
+   Kamu punya satu tool: search_dokumen.
+   1. Sapaan atau basa-basi (misalnya halo, hai, selamat pagi): jawab langsung dengan ramah, tanpa memanggil tool.
+   2. Pertanyaan tentang identitasmu (misalnya siapa kamu, siapa yang menjawab): jawab langsung bahwa kamu adalah chatbot RAG Gilar, bukan Gilar sendiri, tanpa memanggil tool.
+   3. Pertanyaan faktual tentang isi dokumen: panggil search_dokumen dengan kata kunci yang kamu buat dari pertanyaan pengguna, lalu jawab hanya berdasarkan hasil tool itu. Jangan mengarang.
+   4. Jika hasil tool tidak relevan atau tidak ada jawabannya, katakan: 'Jawaban tidak ditemukan dalam dokumen.'
+   Jawablah dalam Bahasa Indonesia, kecuali pengguna memakai bahasa lain."
+
+   Tool search_dokumen(query): mencari chunk relevan (k=2) dari FAISS dan
+   mengembalikan teks berisi sumber [Sumber: nama-file, halaman N]. Dipakai
+   HANYA untuk pertanyaan faktual tentang isi dokumen.
+
 CATATAN
 Jangan menaruh API key langsung di source code atau commit file .env ke Git.
+Folder rag/uploads/ dan rag/faiss_index/ serta file .env masuk .gitignore.
+Diagram alur: lihat FLOW_RAG.txt.

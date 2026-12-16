@@ -1,25 +1,45 @@
-Aku berkata kepada kalian hari ini, sahabat-sahabatku, bahwa meskipun kita menghadapi kesulitan dan frustrasi saat ini dan di masa depan, aku tetap memiliki sebuah impian.
+Profil Gilar Sumilar
 
-Ini adalah impian yang berakar kuat pada cita-cita bangsa bahwa semua manusia diciptakan setara.
+Gilar Sumilar adalah lulusan S1 Teknik Informatika dari Universitas Pelita Bangsa yang berdomisili di Bekasi, Jawa Barat. Ia lulus pada tahun 2026 dengan IPK 3,66 dari skala 4,00. Sebelum kuliah, Gilar menempuh pendidikan di SMK Mitra Industri MM2100 jurusan Teknik Elektronika Industri. Latar belakang elektronika industri dan informatika membuat Gilar terbiasa memahami sistem dari sisi perangkat, proses, data, dan perangkat lunak.
 
-Aku memiliki impian bahwa suatu hari nanti, di perbukitan merah Georgia, anak-anak dari mantan budak dan anak-anak dari mantan pemilik budak akan dapat duduk bersama di meja persaudaraan.
+Gilar memiliki minat besar pada bidang kecerdasan buatan, analisis data, machine learning, computer vision, dan pengembangan chatbot berbasis Retrieval-Augmented Generation atau RAG. Ia senang membangun solusi yang dapat diuji dengan data dan angka, bukan hanya berdasarkan dugaan. Dalam mengerjakan proyek, Gilar terbiasa memeriksa data, mengukur hasil, membandingkan performa, lalu mengambil keputusan berdasarkan bukti tersebut.
 
-Aku memiliki impian bahwa suatu hari nanti, bahkan negara bagian Mississippi, sebuah daerah yang panas oleh ketidakadilan dan penindasan, akan berubah menjadi sebuah oase kebebasan dan keadilan.
+Pengalaman Gilar Sumilar
 
-Aku memiliki impian bahwa keempat anakku suatu hari nanti akan hidup di sebuah bangsa di mana mereka tidak akan dinilai dari warna kulit mereka, melainkan dari isi karakter mereka.
+Sejak November 2026, Gilar Sumilar bekerja sebagai AI Engineer Intern di Department of Data PT Serasi Autoraya, yang dikenal sebagai SERA. SERA merupakan bagian dari Astra Group. Di SERA, Gilar berkontribusi dalam pengembangan chatbot Kresna dan pengolahan data bersama tim AI. Pengalaman ini memberinya kesempatan untuk melihat bagaimana teknologi kecerdasan buatan digunakan untuk kebutuhan operasional perusahaan.
 
-Aku memiliki impian hari ini.
+Di lingkungan SERA, Gilar juga mengenal proyek Tire Wear Indicator atau TWI, yaitu proyek yang menilai kondisi ban dari foto. Dari proyek tersebut, Gilar mempelajari pentingnya kualitas foto sebelum proses inferensi, penggunaan data lapangan yang divalidasi oleh ahli, serta risiko false negative, yaitu kondisi ban yang sebenarnya buruk tetapi terklasifikasi sebagai baik. Pengalaman ini memperkuat minat Gilar untuk membangun model penilaian kondisi ban dari foto secara mandiri.
 
-Aku memiliki impian bahwa suatu hari nanti setiap lembah akan ditinggikan, setiap bukit dan gunung akan diratakan, tempat-tempat yang kasar akan menjadi rata, dan jalan-jalan yang berliku akan diluruskan. Kemuliaan Tuhan akan dinyatakan, dan seluruh umat manusia akan melihatnya bersama-sama.
+Skripsi dan Computer Vision
 
-Inilah harapan kita.
+Skripsi Gilar Sumilar berjudul "Rancang Bangun dan Analisis Performa Model YOLOv8 Teroptimasi ONNX untuk Deteksi Wajah secara Real-time". Dalam penelitian tersebut, Gilar menggunakan dataset 667 citra wajah yang terdiri dari 615 citra latih, 34 citra validasi, dan 18 citra uji. Ia melatih model YOLOv8, mengonversi model dari format .pt ke ONNX, lalu menjalankannya dengan ONNX Runtime dan OpenCV untuk deteksi wajah secara real-time melalui webcam.
 
-Dengan keyakinan ini, kita akan mampu memahat batu harapan dari gunung keputusasaan.
+Hasil model YOLOv8 yang dikembangkan Gilar mencapai Precision 94,8 persen, Recall 97,1 persen, mAP50 sebesar 99,5 persen, dan mAP50-95 sebesar 82 persen. Pada pengujian performa, model ONNX mencapai 20,09 FPS, lebih cepat dibandingkan model .pt yang mencapai 15,16 FPS. Waktu inferensi ONNX juga lebih rendah, yaitu 27,35 milidetik dibandingkan 48,02 milidetik pada model .pt. Berdasarkan hasil tersebut, Gilar memilih ONNX untuk kebutuhan deployment real-time karena lebih cepat dan lebih ringan.
 
-Dengan keyakinan ini, kita akan mampu mengubah suara perselisihan menjadi simfoni persaudaraan.
+Chatbot RAG Gilar Sumilar
 
-Dengan keyakinan ini, kita akan mampu bekerja bersama, berdoa bersama, berjuang bersama, dan berdiri bersama demi kebebasan, karena kita tahu bahwa suatu hari nanti kita akan menjadi benar-benar merdeka.
+Gilar Sumilar mengembangkan chatbot RAG menggunakan LangChain, Google Gemini, FAISS, FastAPI, LangServe, dan Streamlit. Chatbot tersebut awalnya menjawab pertanyaan berdasarkan dokumen speech.txt dan CV Gilar. Kemudian Gilar mengembangkannya menjadi agentic RAG, yaitu chatbot yang dapat memutuskan kapan harus menjawab langsung dan kapan harus mencari informasi di dokumen menggunakan tool pencarian.
 
-Dan ketika hari itu tiba, ketika kebebasan bergema dari setiap desa dan kota, dari setiap negara bagian dan setiap penjuru negeri, maka kita akan dapat mempercepat datangnya hari ketika seluruh anak Tuhan, baik pria dan wanita, kulit hitam dan kulit putih, Yahudi dan non-Yahudi, Protestan dan Katolik, dapat bergandengan tangan dan bernyanyi:
+Versi terbaru chatbot Gilar dapat menerima upload lebih dari satu file PDF sebagai pengetahuan tambahan. PDF yang di-upload disimpan, dipecah menjadi potongan teks, diubah menjadi embedding, lalu disimpan dalam index FAISS. Index tersebut disimpan ke disk sehingga aplikasi tidak perlu meng-embedding ulang seluruh dokumen setiap kali dijalankan. Index hanya dibangun ulang apabila dokumen pengetahuan berubah. Jawaban chatbot juga menampilkan sumber dokumen dan halaman yang digunakan, sehingga pengguna dapat memeriksa asal informasi tersebut.
 
-"Akhirnya bebas! Akhirnya bebas! Syukur kepada Tuhan Yang Maha Kuasa, akhirnya kita bebas!"
+Analisis Data
+
+Selain kecerdasan buatan, Gilar Sumilar memiliki pengalaman dalam analisis data menggunakan Python. Dalam proyek Dicoding, Gilar menganalisis data kualitas udara PRSA yang terdiri dari 12 file CSV stasiun dengan total 420.768 baris data per jam dari Maret 2013 sampai Februari 2017. Ia menggabungkan data, membersihkan data, melakukan exploratory data analysis, menjawab pertanyaan analisis, dan membuat dashboard Streamlit untuk menampilkan hasilnya.
+
+Gilar juga membuat dashboard analisis data e-commerce dengan dataset 5.000 baris. Dashboard tersebut menampilkan total order, pendapatan, tren penjualan, produk terlaris, demografi pelanggan, dan analisis RFM atau Recency, Frequency, Monetary untuk memahami perilaku pelanggan. Pengalaman ini melatih Gilar mengubah data mentah menjadi insight yang dapat digunakan untuk mengambil keputusan bisnis.
+
+Database dan SQL
+
+Gilar Sumilar memiliki pengalaman merancang database relasional menggunakan MySQL melalui proyek Database Service Mobil. Dalam proyek tersebut, Gilar merancang Entity Relationship Diagram atau ERD dan membuat database bengkel dengan enam tabel, yaitu tabel pelanggan, mobil, perbaikan, montir, sparepart, dan transaksi. Ia menulis query DDL untuk membuat struktur database, query CRUD untuk mengelola data, serta query JOIN untuk menggabungkan data dari beberapa tabel, termasuk menghitung total biaya perbaikan dan mencari sparepart yang belum pernah digunakan.
+
+Keahlian Gilar Sumilar
+
+Keahlian teknis Gilar Sumilar meliputi Python, SQL, MySQL, analisis data, machine learning, computer vision, YOLOv8, ONNX, OpenCV, LangChain, Google Gemini, FAISS, Retrieval-Augmented Generation, FastAPI, LangServe, Streamlit, dan GitHub. Gilar juga terbiasa membersihkan dan menstandarkan data yang berantakan, misalnya memperbaiki format tanggal, email, nomor telepon, nama kota, harga, dan status transaksi, sambil menandai data yang masih perlu diperiksa secara manual.
+
+Gilar tidak mengklaim menguasai semua teknologi. Ia memilih jujur terhadap kemampuan yang benar-benar sudah dibuktikan melalui proyek, dan terus belajar untuk memperdalam bidang analisis data dan kecerdasan buatan. Bagi Gilar, hasil yang baik harus dapat dijelaskan, diukur, dan dipertanggungjawabkan.
+
+Tujuan Gilar Sumilar
+
+Pada Desember 2026, Gilar Sumilar sedang mempersiapkan diri untuk melamar posisi Data Analyst - AID di Astra Financial - Sedaya Multi Investama. Ia tertarik pada peran yang menggabungkan analisis data, pemahaman bisnis, dan teknologi kecerdasan buatan. Pengalaman Gilar sebagai AI Engineer Intern di SERA, yang juga merupakan bagian dari Astra Group, memberinya pemahaman awal tentang lingkungan kerja dan kebutuhan data di ekosistem Astra.
+
+Tujuan jangka panjang Gilar adalah menjadi profesional data dan AI yang mampu membangun solusi yang berguna, terukur, dan dapat dipercaya. Ia ingin terus mengembangkan kemampuan dalam analisis data, machine learning, computer vision, dan chatbot cerdas, sambil memberikan dampak nyata bagi perusahaan dan pengguna.
